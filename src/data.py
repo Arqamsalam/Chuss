@@ -138,9 +138,28 @@ for g in G:
         lines.append(dict(name=L["name"], plies=plies, mate=b.is_checkmate()))
         if L["name"] and li == 0: assert b.is_checkmate(), g["id"]
     gg = {k: g[k] for k in ("id","you","name","short","tag","sub","profile","risk","cheat")}
-    gg["lines"] = lines
+    # merge every line into one tree: shared opening moves become one trunk, divergences become branch points
+    nodes = [dict(kids=[], ply=0)]
+    tl = []
+    for L in lines:
+        cur = 0; path = []
+        for pl in L["plies"]:
+            nxt = next((k for k in nodes[cur]["kids"] if nodes[k]["san"] == pl["san"]), None)
+            if nxt is None:
+                n = dict(pl); n["kids"] = []; n["ply"] = nodes[cur]["ply"] + 1; n["par"] = cur
+                nodes.append(n); nxt = len(nodes) - 1; nodes[cur]["kids"].append(nxt)
+            else:
+                assert nodes[nxt]["fen"] == pl["fen"]
+            cur = nxt; path.append(cur)
+        nodes[cur]["end"] = dict(name=L["name"], mate=L["mate"])
+        tl.append(dict(name=L["name"], mate=L["mate"], path=path))
+    assert all((not n["kids"]) == ("end" in n) for n in nodes[1:]), g["id"]
+    gg["nodes"] = nodes
+    gg["lines"] = tl
     out.append(gg)
 
 pieces = {s: piece_uri(s) for s in "KQRBNPkqrbnp"}
 json.dump(dict(games=out, pieces=pieces), open("data.json","w"))
-print("ok", [ (g["id"], [ (l["name"], len(l["plies"]), l["mate"]) for l in g["lines"]]) for g in out])
+print("ok", [ (g["id"], len(g["nodes"])-1, "nodes", [ (l["name"], len(l["path"]), l["mate"]) for l in g["lines"]]) for g in out])
+for g in out:
+    print(g["id"], "branch points:", [(n["ply"], n["san"], len(n["kids"])) for n in g["nodes"] if len(n["kids"])>1])

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Checkmate Trap Trainer</title>
-<meta name="claude:search" content="An interactive chess opening trainer built around the London System for White, one setup against almost any reply, with engine-checked attacking lines (an h-file Greek gift mate, a King's Indian h-pawn storm, punishing an early ...Qb6) and what to do when the opponent defends well. It also has six trap lines ending in checkmate against beginners and club players. Step through moves on a wooden board with arrows and plain-language notes, or practise by playing your own moves. Similar to an opening explorer or chess puzzle book.">
+<meta name="claude:search" content="An interactive chess opening trainer built around the London System for White, merged into one branching tree: wherever the opponent can choose a different reply, buttons let you follow either path, and a pathway map shows every route at once (h-file Greek gift mate, King's Indian h-pawn storm, punishing an early ...Qb6). Six more trap lines end in checkmate against beginners and club players. Study on a wooden board with arrows and notes, or practise against random replies. Similar to an opening explorer or repertoire builder.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +88,32 @@ main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 48px}
 .sheet button.on{background:var(--ink);color:var(--bg)}
 .sheet button.on span{color:inherit}
 .sheet .yours{box-shadow:inset 3px 0 0 var(--you)}
+.lbl{flex-basis:100%;color:var(--mute);font-size:14px}
+.pathbox{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}
+.pathbox.fork{border-color:var(--ink);border-width:2px}
+.pathbox h3{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:600;letter-spacing:0;margin:0 0 8px;line-height:1.3}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);text-align:left;line-height:1.2}
+.opt:hover{border-color:var(--mute)}
+.opt b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:700}
+.opt small{display:block;color:var(--mute);font-size:13px}
+.opt.you b{color:var(--you)}.opt.them b{color:var(--them)}
+.opt.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.fk{font-style:normal;margin-left:auto;font-size:12px;font-weight:600;color:var(--you);border:1px solid currentColor;border-radius:999px;padding:0 7px;line-height:1.5;white-space:nowrap}
+.sheet button.on .fk{color:inherit}
+.treesec{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+.treesec h3{font-size:28px;margin-bottom:6px}
+.treesec>p{margin:0 0 16px;color:var(--mute);max-width:70ch}
+.tree ul{list-style:none;margin:6px 0 0 6px;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.tree li{margin:0 0 8px}
+.chain{display:flex;flex-wrap:wrap;gap:2px 4px}
+.tm{border:0;background:none;padding:4px 7px;min-height:32px;border-radius:7px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.tm:hover{background:var(--card)}
+.tm.on{background:color-mix(in srgb,var(--you) 16%,transparent)}
+.tm.cur{background:var(--ink);color:var(--bg)}
+.end{display:inline-block;margin:2px 0 4px 7px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px}
+.end.m{background:color-mix(in srgb,var(--mate) 16%,transparent);color:var(--mate)}
+.end.f{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
 .status{margin-top:12px;font-weight:600;min-height:1.6em}
 .status.err{color:var(--mate)}.status.ok{color:var(--good)}
 .below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
@@ -140,9 +166,15 @@ footer{color:var(--mute);font-size:13px;margin-top:36px}
   <div class="sub" id="gSub"></div>
   <div class="lines" id="lines" role="group" aria-label="Variations"></div>
   <div class="note" id="note"></div>
+  <div id="paths"></div>
   <div class="sheet" id="sheet"></div>
  </div>
 </div>
+<section class="treesec" id="treeSec">
+ <h3>Pathway map: every route in one tree</h3>
+ <p>All the pathways of this opening, merged. Moves they share are one trunk, and each split is a branch point. Tap any move to jump to it; the highlighted route is the one on your board.</p>
+ <div id="tree" class="tree"></div>
+</section>
 <section class="below">
  <div>
   <h3>Reading your opponent</h3>
@@ -156,8 +188,8 @@ footer{color:var(--mute);font-size:13px;margin-top:36px}
 </section>
 <section class="how">
  <div><h3>1. Study</h3><p>Press Next or use the arrow keys. Blue arrows are your moves, coral arrows are theirs. Click any move in the scoresheet to jump to it.</p></div>
- <div><h3>2. Branch</h3><p>Opponents don't always blunder. Each game has side lines showing what to do when they defend, so you never get lost.</p></div>
- <div><h3>3. Practise</h3><p>Switch to Practise: tap a piece, then its square. The opponent replies by itself. Repeat until you can play it without hints.</p></div>
+ <div><h3>2. Branch</h3><p>Opponents don't always play the same move. Wherever the game can split, a Branch point box offers a button for each path, so every pathway lives in one merged tree.</p></div>
+ <div><h3>3. Practise</h3><p>Switch to Practise: tap a piece, then its square. The opponent picks a random path at each branch, or drill one pathway at a time. Repeat until you can play it without hints.</p></div>
 </section>
 <footer>Every line was checked move by move with the Stockfish engine; evaluations are approximate. Piece images by Colin M. L. Burnett (GPL), via python-chess.</footer>
 </main>
@@ -166,16 +198,22 @@ footer{color:var(--mute);font-size:13px;margin-top:36px}
 const D=__DATA__;
 const G=D.games,P=D.pieces;
 const $=id=>document.getElementById(id);
-const st={g:0,l:0,p:0,mode:'study',sel:null,slips:0,hint:false,auto:null,timer:null};
+const st={g:0,p:0,path:[0],mode:'study',sel:null,slips:0,hint:false,auto:null,timer:null,drill:null};
 const FILES='abcdefgh';
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 const parse=f=>{const o={};f.split('/').forEach((r,i)=>{let c=0;for(const ch of r){if(/\d/.test(ch))c+=+ch;else{o[FILES[c]+(8-i)]=ch;c++}}});return o};
-const game=()=>G[st.g],line=()=>game().lines[st.l],plies=()=>line().plies;
-const sideAt=p=>p%2===0?'w':'b';
+const game=()=>G[st.g],nd=id=>G[st.g].nodes[id];
+const curId=()=>st.path[st.p],cur=()=>nd(curId());
+const sideOf=n=>n.ply%2?'w':'b';
+const toMove=n=>n.ply%2?'b':'w';
+const fenOf=id=>id?nd(id).fen:START;
+const lab=n=>`${Math.ceil(n.ply/2)}${n.ply%2?'.':'...'}${n.san}`;
 const annCls=a=>a.includes('??')||a==='?'?'a-bad':a.includes('!?')||a.includes('?!')?'a-dub':a?'a-good':'';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const extend=ids=>{const o=ids.slice();let l=o[o.length-1];while(nd(l).kids.length){l=nd(l).kids[0];o.push(l)}return o};
+const ancestors=id=>{const a=[];for(let c=id;c!==0;c=nd(c).par)a.unshift(c);a.unshift(0);return a};
+const via=id=>{const ls=game().lines.filter(l=>l.path.includes(id));return ls.length===1?ls[0].name:ls.length+' pathways'};
 function xy(sq){const f=FILES.indexOf(sq[0]),r=+sq[1]-1;return game().you==='w'?[f,7-r]:[7-f,r]}
-function moveLabel(i,pl){const n=Math.floor(i/2)+1;return (i%2?n+'...':n+'.')+pl.san}
 
 function renderTabs(){
  const tb=(g,i)=>`<button class="tab" role="tab" aria-selected="${i===st.g}" data-g="${i}"><b class="f">${esc(g.name)}</b><b class="s">${esc(g.short)}</b><small>${esc(g.tag)}</small></button>`;
@@ -183,29 +221,29 @@ function renderTabs(){
  $('tabs').innerHTML=grp('Master system: one setup against everyone',6,7).replace('class="grp"','class="grp wide"')+grp('Traps against beginners',0,3)+grp('They move first: club to expert opponents',3,6);
 }
 function renderBoard(anim){
- const pl=plies(),cur=st.p?pl[st.p-1]:null;
- const pos=parse(cur?cur.fen:START);
+ const here=cur(),mv=st.p?here:null,pos=parse(fenOf(curId()));
  const sqs=[];
  for(let row=0;row<8;row++)for(let col=0;col<8;col++){
   const f=game().you==='w'?col:7-col,r=game().you==='w'?7-row:row;
   const sq=FILES[f]+(r+1),light=(f+r)%2===1;
   const cls=['sq',light?'l':'d'];
-  if(cur&&(sq===cur.f||sq===cur.t))cls.push('hl');
+  if(mv&&(sq===mv.f||sq===mv.t))cls.push('hl');
   if(st.sel===sq)cls.push('sel');
-  if(cur&&cur.ksq===sq)cls.push('chk');
+  if(mv&&mv.ksq===sq)cls.push('chk');
   const pc=pos[sq];
-  let lab='';
-  if(col===0)lab+=`<span class="c r">${r+1}</span>`;
-  if(row===7)lab+=`<span class="c f">${FILES[f]}</span>`;
-  sqs.push(`<div class="${cls.join(' ')}" data-sq="${sq}">${lab}${pc?`<img alt="${pc}" src="${P[pc]}">`:''}</div>`);
+  let lab_='';
+  if(col===0)lab_+=`<span class="c r">${r+1}</span>`;
+  if(row===7)lab_+=`<span class="c f">${FILES[f]}</span>`;
+  sqs.push(`<div class="${cls.join(' ')}" data-sq="${sq}">${lab_}${pc?`<img alt="${pc}" src="${P[pc]}">`:''}</div>`);
  }
  const arrows=[];
- if(cur)arrows.push(arrow(cur.f,cur.t,sideAt(st.p-1)===game().you?'var(--you)':'var(--them)'));
- if(st.mode==='practice'&&st.hint&&st.p<pl.length)arrows.push(arrow(pl[st.p].f,pl[st.p].t,'var(--good)',true));
+ if(mv)arrows.push(arrow(mv.f,mv.t,sideOf(mv)===game().you?'var(--you)':'var(--them)'));
+ if(st.mode==='study'&&here.kids.length>1)here.kids.forEach(k=>arrows.push(arrow(nd(k).f,nd(k).t,toMove(here)===game().you?'var(--you)':'var(--them)',true)));
+ if(st.mode==='practice'&&st.hint)here.kids.forEach(k=>arrows.push(arrow(nd(k).f,nd(k).t,'var(--good)',true)));
  $('board').innerHTML=sqs.join('')+`<svg class="arrows" viewBox="0 0 800 800" aria-hidden="true">${arrows.join('')}</svg>`;
- if(anim&&cur&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  const img=$('board').querySelector(`[data-sq="${cur.t}"] img`);
-  if(img){const[a,b]=xy(cur.f),[c,d]=xy(cur.t);img.animate([{transform:`translate(${(a-c)*113.6}%,${(b-d)*113.6}%)`},{transform:'none'}],{duration:240,easing:'ease-out'})}
+ if(anim&&mv&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const img=$('board').querySelector(`[data-sq="${mv.t}"] img`);
+  if(img){const[a,b]=xy(mv.f),[c,d]=xy(mv.t);img.animate([{transform:`translate(${(a-c)*113.6}%,${(b-d)*113.6}%)`},{transform:'none'}],{duration:240,easing:'ease-out'})}
  }
 }
 function arrow(f,t,col,dash){
@@ -220,101 +258,160 @@ function renderPanel(){
  $('gName').textContent=g.name;$('gSub').textContent=g.sub;
  $('gProfile').textContent=g.profile;$('gRisk').textContent=g.risk;
  $('cheat').innerHTML=g.cheat.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('');
- $('lines').innerHTML=g.lines.map((l,i)=>`<button class="ln" aria-pressed="${i===st.l}" data-l="${i}">${esc(l.name)}<i class="${l.mate?'':'ok'}">${l.mate?'mate':'you’re fine'}</i></button>`).join('');
+}
+function renderLines(){
+ const g=game(),prac=st.mode==='practice';
+ const same=l=>st.path.length===l.path.length+1&&l.path.every((id,i)=>st.path[i+1]===id);
+ let h=`<span class="lbl">${prac?'Who do you face? Drill one pathway, or play against random replies.':'All pathways, merged into one tree. Tap one to follow it, or choose at each branch point.'}</span>`;
+ if(prac)h+=`<button class="ln" aria-pressed="${st.drill===null}" data-l="-1">Any path (random)</button>`;
+ h+=g.lines.map((l,i)=>`<button class="ln" aria-pressed="${prac?st.drill===i:same(l)}" data-l="${i}">${esc(l.name)}<i class="${l.mate?'':'ok'}">${l.mate?'mate':'you’re fine'}</i></button>`).join('');
+ $('lines').innerHTML=h;
 }
 function renderNote(){
- const pl=plies(),g=game(),n=$('note');
+ const g=game(),n=$('note'),c=cur();
  if(st.p===0){
   n.className='note';
-  n.innerHTML=`<div class="who">Starting position · ${pl.length} half-moves in this line</div><div class="mv">${g.you==='w'?'You move first':'They move first'}</div><p>${esc(g.profile)}</p>`;
+  n.innerHTML=`<div class="who">Starting position · ${g.lines.length} pathways in this opening</div><div class="mv">${g.you==='w'?'You move first':'They move first'}</div><p>${esc(g.profile)}</p>`;
   return;
  }
- const c=pl[st.p-1],mine=sideAt(st.p-1)===g.you;
+ const mine=sideOf(c)===g.you;
  n.className='note '+(c.mate?'end':mine?'you':'them');
- n.innerHTML=`<div class="who">${mine?'Your move':'Their move'} · ${sideAt(st.p-1)==='w'?'White':'Black'}${c.mate?' · checkmate':c.chk?' · check':''}</div><div class="mv">${esc(moveLabel(st.p-1,c))}<span class="${annCls(c.ann)}">${esc(c.ann)}</span></div><p>${esc(c.note)}</p>`;
+ n.innerHTML=`<div class="who">${mine?'Your move':'Their move'} · ${sideOf(c)==='w'?'White':'Black'}${c.mate?' · checkmate':c.chk?' · check':''}</div><div class="mv">${esc(lab(c))}<span class="${annCls(c.ann)}">${esc(c.ann)}</span></div><p>${esc(c.note)}</p>`;
+}
+function renderPaths(){
+ const el=$('paths');
+ if(st.mode!=='study'){el.innerHTML='';return}
+ const g=game(),c=cur(),par=st.p?nd(c.par):null;
+ const opt=(id,isCur)=>{const k=nd(id);return `<button class="opt ${sideOf(k)===g.you?'you':'them'}${isCur?' cur':''}" data-n="${id}"><b>${esc(lab(k))}<span class="${annCls(k.ann)}">${esc(k.ann)}</span></b><small>${esc(via(id))}</small></button>`};
+ let h='';
+ if(c.kids.length>1)h+=`<div class="pathbox fork"><h3>Branch point: ${toMove(c)===g.you?'which move do you play?':'what do they play next?'}</h3><div class="opts">${c.kids.map(k=>opt(k,st.path[st.p+1]===k)).join('')}</div></div>`;
+ if(par&&par.kids.length>1)h+=`<div class="pathbox"><h3>Instead of ${esc(lab(c))}, ${par.kids.length>2?'other choices':'the other choice'} here:</h3><div class="opts">${par.kids.filter(k=>k!==curId()).map(k=>opt(k,false)).join('')}</div></div>`;
+ el.innerHTML=h;
 }
 function renderSheet(){
- const pl=plies(),g=game(),cells=[];
- const shown=st.mode==='practice'?st.p:pl.length;
- for(let i=0;i<pl.length;i+=2){
-  cells.push(`<div class="n">${i/2+1}</div>`);
+ const g=game(),cells=[],pa=st.path,shown=st.mode==='practice'?st.p:pa.length-1;
+ for(let i=1;i<=shown;i+=2){
+  cells.push(`<div class="n">${(i+1)/2}</div>`);
   for(const j of[i,i+1]){
-   if(j<pl.length&&j<shown){const c=pl[j];cells.push(`<button data-p="${j+1}" class="${st.p===j+1?'on':''} ${sideAt(j)===g.you?'yours':''}">${esc(c.san)}<span class="${annCls(c.ann)}">${esc(c.ann)}</span></button>`)}
+   if(j<=shown){const c=nd(pa[j]),sib=nd(c.par).kids.length;cells.push(`<button data-p="${j}" class="${st.p===j?'on':''} ${sideOf(c)===g.you?'yours':''}">${esc(c.san)}<span class="${annCls(c.ann)}">${esc(c.ann)}</span>${sib>1&&st.mode==='study'?`<em class="fk">${sib} ways</em>`:''}</button>`)}
    else cells.push('<div></div>');
   }
  }
  $('sheet').innerHTML=cells.join('');
 }
+function renderTree(){
+ const num=(n,first)=>n.ply%2?`${(n.ply+1)/2}.${n.san}`:(first?`${n.ply/2}...${n.san}`:n.san);
+ const seg=id=>{
+  let cid=id,h='<div class="chain">',first=true;
+  for(;;){const n=nd(cid);h+=`<button class="tm" data-n="${cid}">${esc(num(n,first))}<span class="${annCls(n.ann)}">${esc(n.ann)}</span></button>`;first=false;if(n.kids.length!==1)break;cid=n.kids[0]}
+  h+='</div>';
+  const n=nd(cid);
+  if(n.kids.length>1)h+=`<ul>${n.kids.map(k=>`<li>${seg(k)}</li>`).join('')}</ul>`;
+  else if(n.end)h+=`<div class="end ${n.end.mate?'m':'f'}">${esc(n.end.name)} · ${n.end.mate?'checkmate':'you’re fine'}</div>`;
+  return h;
+ };
+ const r=nd(0).kids;
+ $('tree').innerHTML=r.length===1?seg(r[0]):`<ul>${r.map(k=>`<li>${seg(k)}</li>`).join('')}</ul>`;
+}
+function markTree(){
+ const on=new Set(st.path);
+ $('tree').querySelectorAll('.tm').forEach(b=>{const id=+b.dataset.n;b.classList.toggle('on',on.has(id));b.classList.toggle('cur',id===curId())});
+}
 function render(anim){
- const pl=plies();
- renderBoard(anim);renderNote();renderSheet();
- $('count').textContent=`Move ${st.p} of ${pl.length}`;
+ renderBoard(anim);renderNote();renderPaths();renderSheet();renderLines();markTree();
+ const last=st.path.length-1;
+ $('count').textContent=st.mode==='study'?`Move ${st.p} of ${last}`:`Move ${st.p}`;
  $('bPrev').disabled=$('bStart').disabled=st.p===0;
- $('bNext').disabled=$('bEnd').disabled=st.p===pl.length;
+ $('bNext').disabled=$('bEnd').disabled=st.p>=last;
  if(st.mode==='study')$('status').textContent='';
 }
 function stopAuto(){if(st.auto){clearInterval(st.auto);st.auto=null;$('bAuto').textContent='Autoplay'}}
-function go(p,anim){stopAuto();st.p=Math.max(0,Math.min(plies().length,p));render(anim)}
-function setGame(g,l){
- clearTimeout(st.timer);stopAuto();st.g=g;st.l=l||0;st.p=0;st.sel=null;st.hint=false;st.slips=0;
- renderTabs();renderPanel();
+function go(p,anim){stopAuto();st.p=Math.max(0,Math.min(st.path.length-1,p));render(anim)}
+function jump(id,anim){stopAuto();let i=st.path.indexOf(id);if(i<0){const a=ancestors(id);st.path=extend(a);i=a.length-1}st.p=i;render(anim)}
+function setGame(g){
+ clearTimeout(st.timer);stopAuto();st.g=g;st.p=0;st.sel=null;st.hint=false;st.slips=0;st.drill=null;
+ st.path=extend([0]);
+ renderTabs();renderPanel();renderTree();
  if(st.mode==='practice')startPractice();else render();
  try{if(location.hash!=='#'+G[g].id)history.replaceState(null,'','#'+G[g].id)}catch(e){}
 }
 function setMode(m){
  clearTimeout(st.timer);stopAuto();st.mode=m;
  $('mStudy').setAttribute('aria-pressed',m==='study');$('mPrac').setAttribute('aria-pressed',m==='practice');
- $('studyCtl').hidden=m!=='study';$('pracCtl').hidden=m!=='practice';
- if(m==='practice')startPractice();else{st.sel=null;st.hint=false;render()}
+ $('studyCtl').hidden=m!=='study';$('pracCtl').hidden=m!=='practice';$('treeSec').hidden=m!=='study';
+ st.sel=null;st.hint=false;
+ if(m==='practice')startPractice();else{st.path=extend([0]);st.p=0;render()}
 }
 function say(t,cls){const s=$('status');s.textContent=t;s.className='status '+(cls||'')}
 function startPractice(){
- clearTimeout(st.timer);st.p=0;st.sel=null;st.hint=false;st.slips=0;render();
+ clearTimeout(st.timer);st.path=[0];st.p=0;st.sel=null;st.hint=false;st.slips=0;render();
  say(game().you==='w'?'You are White. Make your first move.':'You are Black. Wait for White’s move…');
  oppTurn();
 }
 function oppTurn(){
- const pl=plies();
- if(st.p>=pl.length){finish();return}
- if(sideAt(st.p)!==game().you){
-  st.timer=setTimeout(()=>{st.p++;render(true);if(st.p>=pl.length)finish();else say('Your move. What does the plan say?')},700);
+ const c=cur();
+ if(!c.kids.length){finish();return}
+ if(toMove(c)!==game().you){
+  st.timer=setTimeout(()=>{
+   const k=c.kids;let pick=null;
+   if(st.drill!==null){const id=game().lines[st.drill].path[st.p];if(k.includes(id))pick=id}
+   if(pick===null)pick=k[Math.floor(Math.random()*k.length)];
+   st.path.push(pick);st.p++;render(true);
+   const n=nd(pick);
+   if(!n.kids.length)finish();
+   else say(k.length>1&&st.drill===null?`They chose ${lab(n)}${n.ann}. Your move.`:'Your move. What does the plan say?');
+  },700);
  }
 }
 function finish(){
- const mate=line().mate;
- say((mate?'Checkmate! ':'Line complete. ')+(st.slips?`${st.slips} slip${st.slips>1?'s':''} — press Restart to try clean.`:'Played without a single slip.'),'ok');
+ const c=cur();
+ say((c.mate?'Checkmate! ':`Pathway complete: ${c.end?c.end.name:''}. `)+(st.slips?`${st.slips} slip${st.slips>1?'s':''} — press Restart to try clean.`:'Played without a single slip.'),'ok');
 }
 function clickSq(sq){
  if(st.mode!=='practice')return;
- const pl=plies();
- if(st.p>=pl.length||sideAt(st.p)!==game().you)return;
- const pos=parse(st.p?pl[st.p-1].fen:START),pc=pos[sq];
+ const c=cur();
+ if(!c.kids.length||toMove(c)!==game().you)return;
+ const pc=parse(fenOf(curId()))[sq];
  const mine=pc&&((pc===pc.toUpperCase())===(game().you==='w'));
  if(!st.sel||mine){if(mine){st.sel=sq;renderBoard()}return}
- const exp=pl[st.p];
- if(st.sel===exp.f&&sq===exp.t){st.sel=null;st.hint=false;st.p++;render(true);say('Correct: '+moveLabel(st.p-1,exp)+exp.ann,'ok');if(st.p>=pl.length)finish();else oppTurn()}
- else{st.slips++;const s=st.sel;st.sel=null;renderBoard();const el=$('board').querySelector(`[data-sq="${sq}"]`);if(el)el.classList.add('bad');say('Not the plan’s move. Try again, or press Show hint.','err');void s}
+ const hit=c.kids.find(k=>nd(k).f===st.sel&&nd(k).t===sq);
+ if(hit!==undefined){
+  st.sel=null;st.hint=false;st.path.push(hit);st.p++;render(true);
+  const n=nd(hit);say('Correct: '+lab(n)+n.ann,'ok');
+  if(!n.kids.length)finish();else oppTurn();
+ }else{st.slips++;st.sel=null;renderBoard();const el=$('board').querySelector(`[data-sq="${sq}"]`);if(el)el.classList.add('bad');say('Not the plan’s move. Try again, or press Show hint.','err')}
 }
+const autoStep=()=>{
+ if(st.p>=st.path.length-1){stopAuto();return}
+ st.p++;render(true);
+ if(st.p>=st.path.length-1)stopAuto();
+ else if(cur().kids.length>1){stopAuto();say('Branch point: pick a path above, or press Autoplay to follow the highlighted one.')}
+};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)setGame(+b.dataset.g)});
-$('lines').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)setGame(st.g,+b.dataset.l)});
+$('lines').addEventListener('click',e=>{
+ const b=e.target.closest('[data-l]');if(!b)return;const i=+b.dataset.l;
+ if(st.mode==='practice'){st.drill=i<0?null:i;startPractice()}
+ else{stopAuto();st.path=[0,...game().lines[i].path];st.p=0;render()}
+});
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&st.mode==='study')go(+b.dataset.p,true)});
+$('paths').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)jump(+b.dataset.n,true)});
+$('tree').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b&&st.mode==='study')jump(+b.dataset.n,true)});
 $('board').addEventListener('click',e=>{const s=e.target.closest('[data-sq]');if(s)clickSq(s.dataset.sq)});
-$('bStart').onclick=()=>go(0);$('bEnd').onclick=()=>go(plies().length);
+$('bStart').onclick=()=>go(0);$('bEnd').onclick=()=>go(st.path.length-1);
 $('bPrev').onclick=()=>go(st.p-1);$('bNext').onclick=()=>go(st.p+1,true);
 $('bAuto').onclick=()=>{
  if(st.auto){stopAuto();return}
- if(st.p>=plies().length)st.p=0;
- st.p++;render(true);$('bAuto').textContent='Pause';
- st.auto=setInterval(()=>{if(st.p>=plies().length){stopAuto();return}st.p++;render(true)},2600);
+ if(st.p>=st.path.length-1)st.p=0;
+ $('bAuto').textContent='Pause';st.auto=setInterval(autoStep,2600);autoStep();
 };
 $('mStudy').onclick=()=>setMode('study');$('mPrac').onclick=()=>setMode('practice');
-$('bHint').onclick=()=>{st.hint=true;renderBoard();const n=plies()[st.p];if(n)say('Hint: the dotted green arrow shows the move.')};
+$('bHint').onclick=()=>{st.hint=true;renderBoard();const k=cur().kids;if(k.length)say(k.length>1?'Hint: the dotted green arrows show the moves you can choose from.':'Hint: the dotted green arrow shows the move.')};
 $('bRestart').onclick=startPractice;
 document.addEventListener('keydown',e=>{
  if(st.mode!=='study'||e.target.closest('input,textarea'))return;
  if(e.key==='ArrowRight'){go(st.p+1,true);e.preventDefault()}
  else if(e.key==='ArrowLeft'){go(st.p-1);e.preventDefault()}
- else if(e.key==='Home')go(0);else if(e.key==='End')go(plies().length);
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(st.path.length-1);
 });
 const fromHash=()=>{const i=G.findIndex(g=>'#'+g.id===location.hash);return i<0?G.findIndex(g=>g.id==='london'):i};
 addEventListener('hashchange',()=>{const i=fromHash();if(i!==st.g)setGame(i)});
